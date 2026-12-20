@@ -13,6 +13,8 @@ use std::fmt::{Display, Write};
 pub const SITE: &str = "plainscreener";
 pub const REPO: &str = "https://github.com/backmeupplz/plainscreener";
 const EXPLORER: &str = "https://basescan.org";
+/// Where *Send feedback* writes to.
+pub const SUPPORT: &str = "support@borodutch.com";
 /// Candles sent with a page and per API request.
 pub const CHART_CANDLES: usize = 300;
 
@@ -128,6 +130,24 @@ impl Display for Esc<'_> {
     }
 }
 
+/// *Send feedback*: a `mailto:` naming the app, ready for an `href`. Pages are cached for
+/// everyone, so app.js adds the visitor's browser and language when it's clicked. Nothing
+/// about what they watch or look at goes in.
+fn feedback_href() -> String {
+    let v = env!("CARGO_PKG_VERSION");
+    let enc = |s: &str| -> String {
+        s.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => (b as char).to_string(),
+                _ => format!("%{b:02X}"),
+            })
+            .collect()
+    };
+    let subject = enc(&format!("{SITE} feedback (Web {v})"));
+    let body = enc(&format!("\r\n\r\n--\r\nApp: {SITE} Web {v}\r\n"));
+    format!("mailto:{SUPPORT}?subject={subject}&amp;body={body}")
+}
+
 /// An icon from the sprite (web/icons.svg), sized by CSS.
 pub(crate) fn icon(name: &str) -> String {
     format!(r##"<svg class="i" aria-hidden="true"><use href="#i-{name}"/></svg>"##)
@@ -206,8 +226,10 @@ pub fn layout(app: &App, head: u32, h: &Head, body: &str) -> String {
         String::new()
     } else {
         format!(
-            r#"<header class="top"><div class="wrap"><a class="logo" href="/" aria-label="{SITE} home">{LOGO}<span>plain<b>screener</b></span></a>{search}<nav class="hn" aria-label="Site"><a class="hl" href="/api">API</a><a class="ic" href="{REPO}" aria-label="Source code on GitHub" title="GitHub">{gh}</a>{THEME_BUTTON}</nav></div></header>"#,
+            r#"<header class="top"><div class="wrap"><a class="logo" href="/" aria-label="{SITE} home">{LOGO}<span>plain<b>screener</b></span></a>{search}<nav class="hn" aria-label="Site"><a class="hl" href="/api">API</a><a class="fb fbh" href="{fb}" aria-label="Send feedback" title="Send feedback">{msg}<span>Feedback</span></a><a class="ic" href="{REPO}" aria-label="Source code on GitHub" title="GitHub">{gh}</a>{THEME_BUTTON}</nav></div></header>"#,
             search = SEARCH_FORM,
+            fb = feedback_href(),
+            msg = icon("message-square"),
             gh = icon("github"),
         )
     };
@@ -225,7 +247,8 @@ pub fn layout(app: &App, head: u32, h: &Head, body: &str) -> String {
         String::new()
     } else {
         format!(
-            r#"<footer><div class="wrap">Every Base DEX pool, indexed straight from the chain. <a href="{REPO}">Open source</a> · <a href="/api">Free API</a>. Not financial advice.</div></footer>"#
+            r#"<footer><div class="wrap">Every Base DEX pool, indexed straight from the chain. <a href="{REPO}">Open source</a> · <a href="/api">Free API</a> · <a class="fb" href="{fb}">Send feedback</a>. Not financial advice.</div></footer>"#,
+            fb = feedback_href(),
         )
     };
     format!(
@@ -1345,6 +1368,18 @@ mod tests {
         assert!((w.pnl(1.5).unwrap() - 7.0 * 0.5).abs() < 1e-9);
         // Only sells: no profit to speak of.
         assert!(Wallet { sold: 100.0, gave: 50.0, sells: 3, ..Default::default() }.pnl(2.0).is_none());
+    }
+
+    #[test]
+    fn feedback_email() {
+        // The version is the crate's; app.js appends the browser and language to the body.
+        let v = env!("CARGO_PKG_VERSION");
+        assert_eq!(
+            feedback_href(),
+            format!(
+                "mailto:support@borodutch.com?subject=plainscreener%20feedback%20%28Web%20{v}%29&amp;body=%0D%0A%0D%0A--%0D%0AApp%3A%20plainscreener%20Web%20{v}%0D%0A"
+            )
+        );
     }
 
     #[test]

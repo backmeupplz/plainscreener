@@ -58,6 +58,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hn .ic{min-height:32px;border:0;background:none;border-radius:9px}
 .hn .ic:hover{background:var(--raise)}
 .hn .i{width:18px;height:18px}
+.fbh{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:9px;color:var(--muted);font-size:13px;font-weight:500}
+.fbh:hover{color:var(--fg);background:var(--raise)}
+.toast{position:fixed;left:50%;bottom:20px;z-index:30;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:10px 10px 10px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow);font-size:13px}
+.toast:empty{opacity:0;pointer-events:none}
 .theme .sun{display:var(--sun)}
 .theme .moon{display:var(--moon)}
 .sf{position:relative}
@@ -315,7 +319,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:22px 0 34px;f
 @media (max-width:640px){
   .wrap{padding-inline:14px}
   .top .wrap{gap:10px}
-  .logo span,.hl{display:none}
+  .logo span,.hl,.fbh span{display:none}
+  .fbh{width:32px;padding:0;justify-content:center}
   .tabs,.cbar{max-width:100%;overflow-x:auto;scrollbar-width:none}
   .tabs a{white-space:nowrap}
   .cbar>*,.tools>*{flex:none}

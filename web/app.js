@@ -28,23 +28,94 @@ const SK_LIST = ['l20', 'lc+120', 60, [40, 0, 'h'], [40, 0, 'h'], [40, 0, 'h'], 
   else if (window.parent !== window) window.parent.postMessage(ready, '*')
 }
 
-// Copy buttons. Icon-only ones flash a check; others say "Copied". Where the clipboard is
-// blocked (some frames), fall back to selecting a hidden textarea.
-document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-copy]')
-  if (!b) return
+// Copies text; says whether it could. Where the clipboard is blocked (some frames), falls
+// back to selecting a hidden textarea.
+const copy = async (text) => {
   try {
-    await navigator.clipboard.writeText(b.dataset.copy)
+    await navigator.clipboard.writeText(text)
+    return true
   } catch {
-    const t = Object.assign(document.createElement('textarea'), { value: b.dataset.copy })
+    const t = Object.assign(document.createElement('textarea'), { value: text })
+    t.style.cssText = 'position:fixed;top:0;opacity:0' // selecting it mustn't scroll the page
+    const focused = document.activeElement
     document.body.append(t)
     t.select()
-    document.execCommand('copy')
+    const ok = document.execCommand('copy')
     t.remove()
+    focused?.focus({ preventScroll: true }) // give the keyboard its place back
+    return ok
   }
+}
+
+// Copy buttons. Icon-only ones flash a check; others say "Copied".
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy]')
+  if (!b || !(await copy(b.dataset.copy))) return
   const html = b.innerHTML
   b.innerHTML = b.classList.contains('ic') ? '<svg class="i" aria-hidden="true"><use href="#i-check"/></svg>' : html.replace(/[^>]*$/, 'Copied')
   setTimeout(() => (b.innerHTML = html), 1200)
+})
+
+// A short message at the foot of the page, with an optional action button. The box is
+// there from the start (empty, so unseen) for screen readers to announce what lands in it;
+// it empties after 10 s, but not while the pointer or focus is on it.
+const toastBox = Object.assign(document.createElement('div'), { className: 'toast' })
+toastBox.setAttribute('role', 'status')
+document.body.append(toastBox)
+let toastTimer
+// (Touch screens keep :hover on the last tap, so only a real pointer's hover counts.)
+const hideToast = () =>
+  (matchMedia('(hover:hover)').matches && toastBox.matches(':hover')) || toastBox.matches(':focus-within') ? (toastTimer = setTimeout(hideToast, 2000)) : toastBox.replaceChildren()
+const toast = (text, action) => {
+  toastBox.replaceChildren(text)
+  if (action) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: action.label })
+    b.onclick = action.run
+    toastBox.append(b)
+  }
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(hideToast, 10000)
+}
+
+// This browser and system for the feedback email, e.g. "Chrome 131 on macOS".
+const browserName = (ua = navigator.userAgent) => {
+  const b = [
+    ['Edge', /Edg(?:e|A|iOS)?\/(\d+)/],
+    ['Samsung Internet', /SamsungBrowser\/(\d+)/],
+    ['Opera', /OPR\/(\d+)/],
+    ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/],
+    ['Chrome', /(?:Chrome|CriOS)\/(\d+)/],
+    ['Safari', /Version\/(\d+)[.\d]* .*Safari/],
+  ]
+    .map(([n, r]) => [n, ua.match(r)])
+    .find(([, m]) => m)
+  let os = [['Android', /Android/], ['iPadOS', /iPad/], ['iOS', /iPhone/], ['ChromeOS', /CrOS/], ['macOS', /Mac OS X/], ['Windows', /Windows/], ['Linux', /Linux/]].find(([, r]) => r.test(ua))?.[0]
+  if (os === 'macOS' && navigator.maxTouchPoints > 1) os = 'iPadOS' // an iPad asking for desktop sites
+  return [b && `${b[0]} ${b[1][1]}`, os].filter(Boolean).join(' on ')
+}
+
+// Send feedback: the server's mailto names the app (pages are cached for everyone); add
+// the browser and language, then let the link open the mail app. A page can't tell whether
+// one did, so offer the address and details to copy too.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a.fb')
+  if (!a) return
+  a.dataset.base ??= a.getAttribute('href')
+  const enc = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+  const more = [['System', browserName()], ['Language', navigator.language]].filter(([, x]) => x).map(([k, x]) => `${k}: ${x}\r\n`)
+  a.href = a.dataset.base + enc(more.join(''))
+  const u = new URL(a.href)
+  const details = u.searchParams.get('body').replace(/\r\n/g, '\n').replace(/^\n\n--\n/, '')
+  const to = u.pathname
+  toast(`No email opened? Write to ${to}, or copy the address and details to paste into an email.`, {
+    label: 'Copy',
+    run: async () => {
+      const focused = toastBox.contains(document.activeElement) // Copy goes; keep the keyboard's place
+      const ok = await copy(`To: ${to}\nSubject: ${u.searchParams.get('subject')}\n\n${details}`)
+      toast(ok ? `Copied. Send them to ${to}.` : `Couldn't copy here. Write to ${to}.`)
+      if (focused) a.focus({ preventScroll: true })
+    },
+  })
 })
 
 // Popover menus open under their button (inside the viewport).
