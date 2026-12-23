@@ -94,6 +94,9 @@ const browserName = (ua = navigator.userAgent) => {
   return [b && `${b[0]} ${b[1][1]}`, os].filter(Boolean).join(' on ')
 }
 
+// The footer's link to Plaintext, counted in Lumen like on our other sites (the CSP allows no inline handlers)
+document.querySelector('footer a[href^="https://getplaintext.org"]')?.addEventListener('click', () => window.lumen?.('sister', 'plaintext'))
+
 // Send feedback: the server's mailto names the app (pages are cached for everyone); add
 // the browser and language, then let the link open the mail app. A page can't tell whether
 // one did, so offer the address and details to copy too.

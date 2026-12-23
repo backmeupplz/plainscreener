@@ -247,7 +247,7 @@ pub fn layout(app: &App, head: u32, h: &Head, body: &str) -> String {
         String::new()
     } else {
         format!(
-            r#"<footer><div class="wrap">Every Base DEX pool, indexed straight from the chain. <a href="{REPO}">Open source</a> · <a href="/api">Free API</a> · <a class="fb" href="{fb}">Send feedback</a>. Not financial advice.</div></footer>"#,
+            r#"<footer><div class="wrap">Every Base DEX pool, indexed straight from the chain. <a href="{REPO}">Open source</a> · <a href="/api">Free API</a> · <a class="fb" href="{fb}">Send feedback</a>. Not financial advice.<p>Also from Borodutch Labs: <a href="https://getplaintext.org/">Plaintext</a> is our open-source, post-quantum password manager where the server only stores ciphertext, free to self-host or $3.49 a year on Plaintext Cloud.</p></div></footer>"#,
             fb = feedback_href(),
         )
     };

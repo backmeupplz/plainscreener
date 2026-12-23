@@ -292,6 +292,7 @@ img.av{background:var(--raise);object-fit:cover}
 .params td:last-child{color:var(--muted)}
 
 footer{border-top:1px solid var(--line);color:var(--muted);padding:22px 0 34px;font-size:13px}
+footer p{margin:10px 0 0}
 
 /* embeds (and X's player, ~350x219 on phones): one scrolling toolbar row, slimmer when short */
 .embed body,.embed{background:var(--card)}
